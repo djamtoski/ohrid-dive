@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ohrid Below · Bay of Bones</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23ff7a59'/%3E%3Cpath d='M0 13 13 0h3v3L3 16H0z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito+Sans:wght@500;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="loading">Filling the lake…</div>
+  <main id="stage" aria-label="A 3D view of the Bay of Bones on Lake Ohrid. Drag to look around."></main>
+
+  <header id="title" class="panel">
+    <h1>Ohrid Below</h1>
+    <p>Bay of Bones, Lake Ohrid</p>
+    <div id="looks" class="switch" role="group" aria-label="Look">
+      <button type="button" data-look="illustrated" aria-pressed="true">Illustrated</button>
+      <button type="button" data-look="realistic" aria-pressed="false">Realistic</button>
+    </div>
+    <div id="modes" class="switch" role="group" aria-label="How to explore">
+      <button type="button" data-mode="free" aria-pressed="true">Free camera</button>
+      <button type="button" data-mode="dive" aria-pressed="false">Walk &amp; swim</button>
+      <button type="button" data-mode="kayak" aria-pressed="false">Kayak</button>
+      <button type="button" data-mode="boat" aria-pressed="false">Boat</button>
+    </div>
+  </header>
+
+  <section id="computer" class="panel" aria-label="Dive computer">
+    <div id="mode">In the air</div>
+    <div class="reading"><span id="main-label">Height</span><strong id="main-value">0.0</strong><small id="main-unit">m</small></div>
+    <dl>
+      <dt>Heading</dt><dd id="heading">N 0°</dd>
+      <dt>Dive time</dt><dd id="dive-time">0:00</dd>
+      <dt>Deepest</dt><dd id="max-depth">0.0 m</dd>
+    </dl>
+  </section>
+
+  <button type="button" id="prompt" hidden><kbd>E</kbd> <span id="prompt-text">Climb out</span></button>
+  <p id="help"><span class="free">Drag to look · W A S D move · Space up · C down · Shift faster · G walk &amp; swim · K kayak · B boat · L look</span><span class="foot">Drag to look · W A S D move · Shift faster · Space jump or rise · C dive · E climb or board · V first person · G free camera</span><span class="helm">W forward · S back · A D steer · Shift faster · E get out · V first person · G walk &amp; swim</span></p>
+  <nav id="views" class="panel" aria-label="Viewpoints">
+    <button type="button" data-view="aerial" aria-pressed="false">Aerial</button>
+    <button type="button" data-view="lake" aria-pressed="true">From the lake</button>
+    <button type="button" data-view="walkway" aria-pressed="false">Walkway</button>
+    <button type="button" data-view="waterline" aria-pressed="false">Waterline</button>
+    <button type="button" data-view="under" aria-pressed="false">Under the huts</button>
+    <button type="button" data-view="shallows" aria-pressed="false">Shallows</button>
+    <button type="button" data-view="deep" aria-pressed="false">Deep</button>
+  </nav>
+  <p id="notice">An artist's version, not for diving or navigation · Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors (ODbL) · Heights: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a></p>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

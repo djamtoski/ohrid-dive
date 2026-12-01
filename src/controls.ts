@@ -1,0 +1,135 @@
+// Reads the keys and the mouse. Also the free camera: drag to look, keys to move,
+// and gliding jumps to named viewpoints. The diver (diver.ts) reads the same input.
+import * as THREE from 'three';
+import { at, PHOTO_TURN, type XZ } from './site.ts';
+import { heightAt } from './terrain.ts';
+
+export interface View { x: number; y: number; z: number; heading: number; pitch: number }
+
+/** from one point to another: the camera's place, compass heading and tilt */
+function look(from: [XZ, number], to: [XZ, number]): View {
+  const [[x, z], y] = from, [[tx, tz], ty] = to;
+  const heading = ((Math.atan2(tx - x, z - tz) * 180) / Math.PI + 360) % 360;
+  const pitch = (Math.atan2(ty - y, Math.hypot(tx - x, tz - z)) * 180) / Math.PI;
+  return { x, y, z, heading, pitch };
+}
+
+// compass bearing of the top of the photo
+const facing = (((-PHOTO_TURN * 180) / Math.PI) % 360 + 360) % 360;
+
+export const VIEWS: Record<string, View> = {
+  // the same framing as the aerial photograph
+  aerial: { x: at(750, 500)[0], y: 242, z: at(750, 500)[1], heading: facing, pitch: -89 },
+  // the village from out on the water, looking north with the Gradishte hill on the left
+  lake: { x: -22, y: 4.0, z: 72, heading: 7, pitch: 3.5 },
+  walkway: look([at(932, 606), 3.4], [at(640, 520), 1.6]),
+  waterline: { x: -17, y: 0.02, z: 34, heading: 24, pitch: 1 },
+  under: look([at(770, 722), -2.4], [at(690, 590), -1.2]),
+  shallows: look([at(735, 868), -0.9], [at(712, 760), -2.2]),
+  deep: look([at(250, 262), -14.6], [at(298, 298), -15.4]),
+};
+
+const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyQ', 'KeyE', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'];
+
+export class Explorer {
+  yaw = 0;
+  pitch = 0;
+  /** called when the person steers, so no named viewpoint applies any more */
+  onSteer = () => {};
+  /** set while the diver is being steered; the wheel then belongs to the diver */
+  wheelTaken: ((delta: number) => void) | null = null;
+  private keys = new Set<string>();
+  private velocity = new THREE.Vector3();
+  private glide: { from: View; to: View; t: number } | null = null;
+  private camera: THREE.PerspectiveCamera;
+
+  constructor(camera: THREE.PerspectiveCamera, surface: HTMLElement) {
+    this.camera = camera;
+    camera.rotation.order = 'YXZ';
+
+    addEventListener('keydown', (e) => {
+      if (!MOVE_KEYS.includes(e.code) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof HTMLButtonElement && e.code === 'Space') return;
+      this.keys.add(e.code);
+      this.glide = null;
+      this.onSteer();
+      e.preventDefault();
+    });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('blur', () => this.keys.clear());
+
+    let last: { x: number; y: number } | null = null;
+    surface.addEventListener('pointerdown', (e) => {
+      last = { x: e.clientX, y: e.clientY };
+      surface.setPointerCapture(e.pointerId);
+      this.glide = null;
+    });
+    surface.addEventListener('pointermove', (e) => {
+      if (!last) return;
+      this.yaw += (e.clientX - last.x) * 0.0035;
+      this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - last.y) * 0.0035, -1.45, 1.45);
+      this.onSteer();
+      last = { x: e.clientX, y: e.clientY };
+    });
+    const release = () => { last = null; };
+    surface.addEventListener('pointerup', release);
+    surface.addEventListener('pointercancel', release);
+    surface.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (this.wheelTaken) { this.wheelTaken(e.deltaY); return; }
+      this.glide = null;
+      this.onSteer();
+      camera.position.addScaledVector(camera.getWorldDirection(new THREE.Vector3()), -THREE.MathUtils.clamp(e.deltaY, -200, 200) * 0.02);
+    }, { passive: false });
+  }
+
+  /** 1 if any of these keys is held, otherwise 0 */
+  down(...codes: string[]): number { return codes.some((c) => this.keys.has(c)) ? 1 : 0; }
+
+  /** compass degrees */
+  get heading(): number { return (((-this.yaw * 180) / Math.PI) % 360 + 360) % 360; }
+
+  current(): View {
+    const p = this.camera.position;
+    return { x: p.x, y: p.y, z: p.z, heading: this.heading, pitch: (this.pitch * 180) / Math.PI };
+  }
+
+  jump(to: View, instant = false): void {
+    this.velocity.set(0, 0, 0);
+    this.glide = { from: this.current(), to, t: instant ? 1 : 0 };
+    if (instant) this.update(0);
+  }
+
+  update(dt: number): void {
+    const p = this.camera.position;
+    if (this.glide) {
+      const g = this.glide;
+      g.t = Math.min(1, g.t + dt / 2.4);
+      const k = g.t * g.t * (3 - 2 * g.t);
+      const mix = (a: number, b: number) => a + (b - a) * k;
+      const swing = ((g.to.heading - g.from.heading + 540) % 360) - 180;
+      p.set(mix(g.from.x, g.to.x), mix(g.from.y, g.to.y), mix(g.from.z, g.to.z));
+      this.yaw = (-(g.from.heading + swing * k) * Math.PI) / 180;
+      this.pitch = (mix(g.from.pitch, g.to.pitch) * Math.PI) / 180;
+      if (g.t >= 1) this.glide = null;
+    } else {
+      const down = (...codes: string[]) => this.down(...codes);
+      this.yaw += (down('ArrowLeft') - down('ArrowRight')) * dt * 1.6;
+      const forward = down('KeyW', 'ArrowUp') - down('KeyS', 'ArrowDown');
+      const strafe = down('KeyD') - down('KeyA');
+      const rise = down('Space', 'KeyE') - down('KeyC', 'KeyQ');
+      const wish = new THREE.Vector3(strafe, 0, -forward).applyEuler(this.camera.rotation);
+      wish.y += rise;
+      // slow and floaty under water, quicker in the air
+      const under = p.y < 0;
+      const pace = (under ? 3.2 : 9 + Math.max(0, p.y) * 0.4) * (down('ShiftLeft', 'ShiftRight') ? 2.8 : 1);
+      if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(pace);
+      this.velocity.lerp(wish, 1 - Math.exp(-dt * (under ? 2.6 : 5)));
+      p.addScaledVector(this.velocity, dt);
+    }
+    p.x = THREE.MathUtils.clamp(p.x, -250, 250);
+    p.z = THREE.MathUtils.clamp(p.z, -280, 250);
+    p.y = THREE.MathUtils.clamp(Math.max(p.y, heightAt(p.x, p.z) + 0.7), -45, 260);
+    this.camera.rotation.set(this.pitch, this.yaw, 0);
+  }
+}

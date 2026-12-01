@@ -1,0 +1,7 @@
+node_modules/
+dist/
+# local backup of the first style test
+archive/
+*.log
+.env
+.env.*

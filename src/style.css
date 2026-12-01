@@ -1,0 +1,82 @@
+/* Colours come from theme.ts as --ink, --mist, --coral and --aqua. */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--mist, #e6f4f7); color: var(--ink, #0b2a45); font: 500 14px/1.4 'Nunito Sans', 'Segoe UI', sans-serif; }
+#stage { position: fixed; inset: 0; touch-action: none; cursor: grab; }
+#stage:active { cursor: grabbing; }
+#stage canvas { display: block; }
+
+.panel {
+  position: fixed; z-index: 2;
+  background: color-mix(in srgb, var(--mist) 92%, transparent);
+  border: 1.5px solid var(--ink); border-radius: 14px;
+  box-shadow: 3px 4px 0 color-mix(in srgb, var(--ink) 32%, transparent);
+  transition: background-color .35s, color .35s, border-color .35s;
+}
+.underwater .panel { background: color-mix(in srgb, var(--ink) 84%, transparent); color: var(--mist); border-color: var(--aqua); }
+
+#title { left: 18px; top: 18px; padding: 10px 16px 11px; }
+#title h1 { margin: 0; font: 800 21px/1.15 'Fredoka', 'Segoe UI', sans-serif; letter-spacing: .01em; }
+#title p { margin: 2px 0 0; font-size: 12px; opacity: .8; }
+.switch { display: grid; grid-template-columns: 1fr 1fr; margin-top: 9px; border: 1.5px solid currentColor; border-radius: 9px; overflow: hidden; }
+.switch button { font: 800 12px 'Nunito Sans', 'Segoe UI', sans-serif; color: inherit; background: transparent; border: 0; padding: 6px 10px; cursor: pointer; }
+.switch button + button { border-left: 1.5px solid currentColor; }
+.switch button:hover { background: color-mix(in srgb, var(--aqua) 38%, transparent); }
+.switch button[aria-pressed='true'] { background: var(--coral); color: var(--ink); }
+.switch button:focus-visible { outline: 3px solid var(--ink); outline-offset: -4px; }
+
+#computer { right: 18px; top: 18px; width: 196px; padding: 12px 14px 12px; font-variant-numeric: tabular-nums; }
+#mode { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; }
+#mode::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--coral); }
+.reading { margin: 6px 0 8px; }
+.reading span { display: block; font-size: 12px; opacity: .75; }
+.reading strong { font: 700 40px/1.05 'Fredoka', 'Segoe UI', sans-serif; }
+.reading small { font-size: 16px; margin-left: 3px; }
+#computer dl { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; margin: 0; padding-top: 8px; border-top: 1px solid currentColor; }
+#computer dt { opacity: .75; }
+#computer dd { margin: 0; text-align: right; font-weight: 800; }
+
+#help .foot, #help .helm, .on-foot #help .free, .afloat #help .free { display: none; }
+.on-foot #help .foot, .afloat #help .helm { display: inline; }
+/* four ways to explore, two to a row */
+#modes button:nth-child(3), #modes button:nth-child(4) { border-top: 1.5px solid currentColor; }
+#modes button:nth-child(3) { border-left: 0; }
+#prompt { position: fixed; z-index: 3; left: 50%; bottom: 128px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; white-space: nowrap;
+  font: 800 15px 'Nunito Sans', 'Segoe UI', sans-serif; color: var(--ink); background: var(--coral); border: 2px solid var(--ink); border-radius: 11px; padding: 9px 16px; cursor: pointer; }
+#prompt[hidden] { display: none; }
+#prompt kbd { font: inherit; background: var(--mist); border-radius: 5px; padding: 0 7px; }
+
+#views { left: 50%; bottom: 30px; width: max-content; transform: translateX(-50%); display: flex; gap: 6px; padding: 7px; max-width: calc(100vw - 24px); overflow-x: auto; }
+#views button {
+  font: 800 13px 'Nunito Sans', 'Segoe UI', sans-serif; color: inherit; background: transparent; white-space: nowrap;
+  border: 1.5px solid currentColor; border-radius: 9px; padding: 8px 13px; cursor: pointer;
+}
+#views button:hover { background: color-mix(in srgb, var(--aqua) 38%, transparent); }
+#views button[aria-pressed='true'] { background: var(--coral); border-color: var(--coral); color: var(--ink); }
+#views button:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+
+#help { position: fixed; z-index: 1; left: 50%; bottom: 92px; transform: translateX(-50%); margin: 0; padding: 4px 12px; border-radius: 8px; font-size: 12px; white-space: nowrap;
+  background: color-mix(in srgb, var(--ink) 62%, transparent); color: var(--mist); }
+#notice { position: fixed; z-index: 1; right: 10px; bottom: 6px; margin: 0; padding: 2px 8px; border-radius: 6px; font-size: 11px; color: var(--mist);
+  background: color-mix(in srgb, var(--ink) 62%, transparent); }
+#notice a { color: inherit; }
+
+#loading { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; text-align: center; padding: 24px; background: var(--mist, #e6f4f7); font-size: 17px; }
+.ready #loading { display: none; }
+
+@media (max-width: 700px), (max-height: 520px) {
+  #title { left: 10px; top: 10px; padding: 7px 11px; }
+  #title h1 { font-size: 16px; }
+  #title p, #help { display: none; }
+  #computer { right: 10px; top: 10px; width: 138px; padding: 8px 10px; font-size: 12px; }
+  .reading { margin: 2px 0 4px; }
+  .reading strong { font-size: 27px; }
+  .switch button { padding: 5px 6px; font-size: 11px; }
+  #views { bottom: 46px; }
+  #notice { left: 8px; right: 8px; font-size: 10px; text-align: center; }
+}
+
+/* walking and swimming need a keyboard, which touch-only devices lack */
+@media (hover: none) and (pointer: coarse) {
+  #modes { display: none; }
+}
