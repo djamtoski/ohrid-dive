@@ -57,7 +57,7 @@ body { background: var(--mist, #e6f4f7); color: var(--ink, #0b2a45); font: 500 1
 
 #help { position: fixed; z-index: 1; left: 50%; bottom: 92px; transform: translateX(-50%); margin: 0; padding: 4px 12px; border-radius: 8px; font-size: 12px; white-space: nowrap;
   background: color-mix(in srgb, var(--ink) 62%, transparent); color: var(--mist); }
-#notice { position: fixed; z-index: 1; right: 10px; bottom: 6px; margin: 0; padding: 2px 8px; border-radius: 6px; font-size: 11px; color: var(--mist);
+#notice { position: fixed; z-index: 1; right: 10px; bottom: 4px; max-width: calc(100vw - 20px); line-height: 1.25; margin: 0; padding: 2px 8px; border-radius: 6px; font-size: 11px; color: var(--mist);
   background: color-mix(in srgb, var(--ink) 62%, transparent); }
 #notice a { color: inherit; }
 
@@ -72,8 +72,9 @@ body { background: var(--mist, #e6f4f7); color: var(--ink, #0b2a45); font: 500 1
   .reading { margin: 2px 0 4px; }
   .reading strong { font-size: 27px; }
   .switch button { padding: 5px 6px; font-size: 11px; }
-  #views { bottom: 46px; }
-  #notice { left: 8px; right: 8px; font-size: 10px; text-align: center; }
+  #views { bottom: 58px; }
+  #prompt { bottom: 128px; }
+  #notice { left: 8px; right: 8px; font-size: 9px; text-align: center; }
 }
 
 /* walking and swimming need a keyboard, which touch-only devices lack */

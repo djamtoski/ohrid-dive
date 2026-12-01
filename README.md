@@ -50,7 +50,7 @@ The reference photographs are not included in the app or the repository, and no 
 
 ## Credits and licences
 - Shoreline and outlines © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). `src/data/bay.json` is derived from them: keep the credit visible, and if you distribute that data it stays under ODbL.
-- Heights: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data; check its source list before publishing.
+- Heights: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data, from Mapzen ([attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)). Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers. SRTM terrain data courtesy of the U.S. Geological Survey.
 - three.js (MIT). Fredoka and Nunito Sans from Google Fonts (SIL Open Font License).
 
 ## Not built yet
