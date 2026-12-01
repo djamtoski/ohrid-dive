@@ -179,7 +179,7 @@ export function createLogbook(onFound: (title: string) => void) {
   return {
     get total() { return ENTRIES.length; },
     get count() { return found.size; },
-    open(): void { render(); dialog.showModal(); },
+    open(): void { document.exitPointerLock?.(); render(); dialog.showModal(); },
     check(dt: number, s: LogState): void {
       since += dt;
       if (since < 0.25 && !s.landed) return;

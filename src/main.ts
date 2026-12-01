@@ -273,6 +273,11 @@ function start(): void {
   });
 
   explorer.onSteer = () => press();
+  explorer.onCapture = (captured) => {
+    document.body.classList.toggle('captured', captured);
+    if (captured) say('Mouse look on. Press Esc to let go of the mouse.');
+  };
+  explorer.onCaptureRefused = () => say('This browser did not allow mouse look here. Drag, or rest the cursor at a side edge, to turn.');
   for (const button of viewButtons) {
     button.addEventListener('click', () => {
       setMode('free');
@@ -288,6 +293,7 @@ function start(): void {
     const dt = Math.min(Math.max((now - previous) / 1000, 0), 0.1);
     previous = now;
     elapsed += dt;
+    explorer.look(dt);
     if (mode === 'dive') {
       diver.update(dt);
       fleet.keepOut(diver);

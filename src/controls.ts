@@ -1,5 +1,7 @@
-// Reads the keys and the mouse. Also the free camera: drag to look, keys to move,
-// and gliding jumps to named viewpoints. The diver (diver.ts) reads the same input.
+// Reads the keys and the mouse. Three ways to look around: click the view to capture
+// the mouse (it then steers the camera directly, Esc lets go), drag, or rest the
+// cursor near the left or right edge to turn that way. Also the free camera: keys to
+// move, and gliding jumps to named viewpoints. The diver (diver.ts) reads the same input.
 import * as THREE from 'three';
 import { at, PHOTO_TURN, type XZ } from './site.ts';
 import { LANDMARKS } from './lake.ts';
@@ -49,6 +51,14 @@ export class Explorer {
   private velocity = new THREE.Vector3();
   private glide: { from: View; to: View; t: number } | null = null;
   private camera: THREE.PerspectiveCamera;
+  private surface: HTMLElement;
+  /** -1…1: how far into the left (negative) or right edge the cursor rests */
+  private edge = 0;
+  private dragging = false;
+  /** called when the mouse is captured or let go */
+  onCapture: (captured: boolean) => void = () => {};
+  /** called when the browser refuses to capture the mouse */
+  onCaptureRefused: () => void = () => {};
 
   constructor(camera: THREE.PerspectiveCamera, surface: HTMLElement) {
     this.camera = camera;
@@ -65,22 +75,55 @@ export class Explorer {
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
 
+    this.surface = surface;
     let last: { x: number; y: number } | null = null;
+    let travelled = 0;
+    const turnBy = (dx: number, dy: number, rate: number) => {
+      // the mouse right turns the view right, the mouse down looks down
+      this.yaw -= dx * rate;
+      this.pitch = THREE.MathUtils.clamp(this.pitch - dy * rate, -1.45, 1.45);
+      this.glide = null;
+      this.onSteer();
+    };
     surface.addEventListener('pointerdown', (e) => {
+      if (this.captured) return;
       last = { x: e.clientX, y: e.clientY };
+      travelled = 0;
+      this.dragging = true;
+      this.edge = 0;
       surface.setPointerCapture(e.pointerId);
       this.glide = null;
     });
     surface.addEventListener('pointermove', (e) => {
-      if (!last) return;
-      this.yaw += (e.clientX - last.x) * 0.0035;
-      this.pitch = THREE.MathUtils.clamp(this.pitch + (e.clientY - last.y) * 0.0035, -1.45, 1.45);
-      this.onSteer();
-      last = { x: e.clientX, y: e.clientY };
+      if (this.captured) return turnBy(e.movementX, e.movementY, 0.0024);
+      if (last) {
+        travelled += Math.abs(e.clientX - last.x) + Math.abs(e.clientY - last.y);
+        turnBy(e.clientX - last.x, e.clientY - last.y, 0.0035);
+        last = { x: e.clientX, y: e.clientY };
+        return;
+      }
+      if (e.pointerType !== 'mouse') return;
+      // resting near the left or right edge turns the view
+      const width = surface.clientWidth, zone = Math.max(40, width * 0.07);
+      const x = e.clientX - surface.getBoundingClientRect().left;
+      this.edge = x < zone ? -(1 - x / zone) : x > width - zone ? 1 - (width - x) / zone : 0;
+      surface.style.cursor = this.edge < 0 ? 'w-resize' : this.edge > 0 ? 'e-resize' : '';
     });
-    const release = () => { last = null; };
+    const release = (e: PointerEvent) => {
+      // a click without dragging captures the mouse for mouse look
+      if (last && travelled < 5 && e.type === 'pointerup' && e.pointerType === 'mouse') surface.requestPointerLock?.();
+      last = null;
+      this.dragging = false;
+    };
     surface.addEventListener('pointerup', release);
     surface.addEventListener('pointercancel', release);
+    surface.addEventListener('pointerleave', () => { this.edge = 0; surface.style.cursor = ''; });
+    document.addEventListener('pointerlockerror', () => this.onCaptureRefused());
+    document.addEventListener('pointerlockchange', () => {
+      this.edge = 0;
+      surface.style.cursor = '';
+      this.onCapture(this.captured);
+    });
     surface.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (this.wheelTaken) { this.wheelTaken(e.deltaY); return; }
@@ -88,6 +131,19 @@ export class Explorer {
       this.onSteer();
       camera.position.addScaledVector(camera.getWorldDirection(new THREE.Vector3()), -THREE.MathUtils.clamp(e.deltaY, -200, 200) * 0.02);
     }, { passive: false });
+  }
+
+  get captured(): boolean { return document.pointerLockElement === this.surface; }
+
+  release(): void { if (this.captured) document.exitPointerLock(); }
+
+  /** turns the view while the cursor rests at an edge; called every frame in every mode */
+  look(dt: number): void {
+    if (this.captured || this.dragging || this.edge === 0) return;
+    const strength = Math.sign(this.edge) * Math.pow(Math.abs(this.edge), 1.4);
+    this.yaw -= strength * 2.0 * dt;
+    this.glide = null;
+    this.onSteer();
   }
 
   /** 1 if any of these keys is held, otherwise 0 */

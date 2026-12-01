@@ -38,6 +38,8 @@ body { background: var(--mist, #e6f4f7); color: var(--ink, #0b2a45); font: 500 1
 
 #help .foot, #help .helm, #help .sky, .on-foot #help .free, .afloat #help .free, .flying #help .free { display: none; }
 .on-foot #help .foot, .afloat #help .helm, .flying #help .sky { display: inline; }
+.captured #help .mouse { display: none; }
+.captured #stage { cursor: none; }
 #times { grid-template-columns: repeat(3, 1fr); }
 /* five ways to explore: three on the first row, two on the second */
 #modes { grid-template-columns: repeat(6, 1fr); }

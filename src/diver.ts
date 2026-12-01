@@ -132,8 +132,11 @@ export class Diver {
 
     const moved = Math.hypot(this.position.x - before.x, this.position.z - before.z);
     const speed = dt > 0 ? Math.min(this.position.distanceTo(before) / dt, 8) : 0;
-    if (dt > 0 && moved / dt > 0.25) {
-      const heading = Math.atan2(before.x - this.position.x, before.z - this.position.z);
+    const w = this.wishes();
+    const steering = w.forward !== 0 || w.side !== 0;
+    if (dt > 0 && (steering || moved / dt > 0.25)) {
+      // while you steer, the diver turns to face where the camera looks, as in first person
+      const heading = steering ? this.input.yaw : Math.atan2(before.x - this.position.x, before.z - this.position.z);
       const turn = Math.atan2(Math.sin(heading - this.facing), Math.cos(heading - this.facing));
       this.facing += turn * (1 - Math.exp(-dt * 10));
     }
