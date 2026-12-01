@@ -7,6 +7,8 @@
 import * as THREE from 'three';
 import { SUN_DIRECTION, type Look } from './theme.ts';
 
+const STARS_AT = { day: 0, sunset: 0.15, night: 1 };
+
 const vertexShader = /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
@@ -21,7 +23,7 @@ uniform float time, nearPlane, farPlane, lineWidth, inkStrength;
 uniform vec3 inkColor, zenith, horizon, cloudColor, sunColor;
 uniform vec3 shallowColor, midColor, deepColor, foamColor, causticColor, absorb;
 uniform vec3 shelfColor, openColor, abyssColor, forestColor, rockColor, farHaze;
-uniform float realism, mirrorOn;
+uniform float realism, mirrorOn, stars;
 uniform sampler2D tMirror;
 uniform mat4 mirrorMatrix;
 uniform vec4 wake[48];
@@ -87,17 +89,6 @@ vec3 waveNormal(vec2 p, float calm) {
   return normalize(vec3(-slope.x * calm, 1.0, -slope.y * calm));
 }
 
-float around(float a, float b) { return atan(sin(a - b), cos(a - b)); }
-
-// how high the far mountains stand (as a slope) towards compass angle az, in radians from north
-float ridge(float az) {
-  float galichica = 0.34 * exp(-pow(around(az, 1.45) / 0.86, 2.0));
-  float south = 0.1 * exp(-pow(around(az, 2.7) / 0.6, 2.0));
-  float farShore = 0.042 * exp(-pow(around(az, -1.7) / 1.1, 2.0));
-  float rough = (noise(vec2(az * 6.0, 3.0)) - 0.5) * 0.024 + (noise(vec2(az * 21.0, 9.0)) - 0.5) * 0.008;
-  return max(max(galichica, south), max(farShore, 0.014)) + rough * (0.35 + 4.0 * max(galichica, farShore));
-}
-
 vec3 skyColor(vec3 dir) {
   float up = clamp(dir.y, 0.0, 1.0);
   vec3 col = mix(horizon, zenith, pow(up, mix(0.55, 0.45, realism)));
@@ -111,18 +102,12 @@ vec3 skyColor(vec3 dir) {
   float sun = max(dot(dir, sunDir), 0.0);
   col += sunColor * (pow(sun, 600.0) * 1.6 + pow(sun, 12.0) * 0.12);
 
-  float az = atan(dir.x, -dir.z);
-  float crest = ridge(az);
-  float slope = dir.y / max(length(dir.xz), 1e-4);
-  float solid = 1.0 - smoothstep(crest - 0.0015, crest + 0.0015, slope);
-  if (solid > 0.0) {
-    float height = clamp(slope / max(crest, 1e-4), 0.0, 1.0);
-    float grain = noise(vec2(az * 85.0, slope * 260.0)) * 0.6 + noise(vec2(az * 34.0, slope * 90.0)) * 0.4;
-    vec3 land = mix(forestColor, rockColor, smoothstep(0.6, 0.86, height * 0.62 + grain * 0.45));
-    land *= 0.86 + grain * 0.28;
-    float air = mix(0.82, 0.22, smoothstep(0.04, 0.17, crest));
-    col = mix(col, mix(land, farHaze, air), solid);
+  if (stars > 0.0 && dir.y > 0.0) {
+    vec2 cell = floor(dir.xz / (dir.y + 0.3) * 260.0);
+    float star = step(0.9965, hash21(cell)) * (0.5 + 0.5 * sin(time * 2.0 + hash21(cell + 3.1) * 40.0));
+    col += vec3(0.85, 0.9, 1.0) * star * stars * smoothstep(0.05, 0.3, dir.y);
   }
+
   return col;
 }
 
@@ -196,6 +181,8 @@ float lightShafts(vec3 origin, vec3 dir, float reach) {
 }
 
 void main() {
+  // the air looks clearer from high up, so whole-lake views are not washed out
+  float airy = 1.0 / (1.0 + max(cameraPos.y, 0.0) / 30.0);
   float depth = texture2D(tDepth, vUv).x;
   bool solid = depth < 1.0;
   vec3 origin = unproject(vUv, 0.0);
@@ -206,6 +193,7 @@ void main() {
   vec3 scene = texture2D(tColor, vUv).rgb;
   float ink = solid ? inkAt(vUv) : inkAt(vUv) * 0.8;
   float inkFade = 1.0 - smoothstep(90.0, 420.0, solid ? dist : 200.0) * 0.8;
+  inkFade *= 1.0 - smoothstep(1500.0, 6000.0, dist);
   vec3 lineColor = mix(inkColor, scene * 0.22, 0.25);
 
   float toSurface = abs(dir.y) > 1e-5 ? -origin.y / dir.y : -1.0;
@@ -262,11 +250,11 @@ void main() {
     col = mix(col, foamColor, clamp(foam * mix(1.0, 0.25, realism) + ring * (1.0 - realism), 0.0, 1.0));
     float trail = wakeFoam(hit.xz);
     if (trail > 0.0) col = mix(col, foamColor, clamp(trail * (0.45 + 0.85 * noise(hit.xz * 3.1 - time * 0.6)), 0.0, 0.9));
-    col = mix(col, horizon, 1.0 - exp(-max(length(hit.xz - origin.xz) - 140.0, 0.0) * mix(0.0017, 0.0011, realism)));
+    col = mix(col, horizon, 1.0 - exp(-max(length(hit.xz - origin.xz) - 140.0, 0.0) * mix(0.0017, 0.0011, realism) * airy));
   } else if (!under) {
     if (solid) {
       col = mix(scene, lineColor, ink * inkFade * inkStrength);
-      col = mix(col, horizon, (1.0 - exp(-max(length(world.xz - origin.xz) - 130.0, 0.0) * mix(0.0013, 0.0008, realism))) * 0.85);
+      col = mix(col, horizon, (1.0 - exp(-max(length(world.xz - origin.xz) - 130.0, 0.0) * mix(0.0013, 0.0008, realism) * airy)) * 0.85);
     } else {
       col = mix(skyColor(dir), lineColor, ink * inkFade * inkStrength * 0.6);
     }
@@ -301,6 +289,9 @@ void main() {
     col += causticColor * shafts * 0.032 * exp(-camDepth * 0.065);
     col *= 1.0 - 0.28 * smoothstep(0.35, 0.95, length(vUv - 0.5));
   }
+
+  // the far edge of the map fades into the sky
+  if (!under) col = mix(col, horizon, smoothstep(16000.0, 42000.0, crosses ? toSurface : dist) * (solid || crosses ? 1.0 : 0.0));
 
   // a dark line where the view is cut by the water surface
   float lensEdge = 1.0 - smoothstep(0.0, fwidth(origin.y) * 2.2, abs(origin.y));
@@ -340,6 +331,7 @@ export class LakeRenderer {
         mirrorMatrix: { value: new THREE.Matrix4() },
         mirrorOn: { value: 0 },
         realism: { value: 0 },
+        stars: { value: 0 },
         invProjection: { value: new THREE.Matrix4() },
         cameraWorld: { value: new THREE.Matrix4() },
         cameraPos: { value: new THREE.Vector3() },
@@ -361,6 +353,11 @@ export class LakeRenderer {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
     quad.frustumCulled = false;
     this.screen.add(quad);
+  }
+
+  setSky(sun: [number, number, number], time: keyof typeof STARS_AT): void {
+    this.material.uniforms.sunDir.value.set(...sun).normalize();
+    this.material.uniforms.stars.value = STARS_AT[time];
   }
 
   setLook(look: Look): void {
@@ -426,7 +423,8 @@ export class LakeRenderer {
     u.farPlane.value = camera.far;
     u.time.value = time;
 
-    const mirrored = u.realism.value > 0.5 && camera.position.y > 0;
+    // reflections only matter near the water; from high up the sky's reflection is enough
+    const mirrored = u.realism.value > 0.5 && camera.position.y > 0 && camera.position.y < 350;
     u.mirrorOn.value = mirrored ? 1 : 0;
     if (mirrored) this.renderMirror(scene, camera);
 

@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+
 // Every colour in the app lives here, once per look. "illustrated" is the inked,
 // blue diver's painting. "realistic" takes its colours from photographs of the bay.
 
@@ -46,6 +48,11 @@ const illustrated = {
     fish: ['#cfe9ee', '#9fd0dc', '#e6d9b8'],
   },
   gear: { boat: '#e8f1f2', boatTrim: '#14557a', kayak: '#ff7a59', flag: '#ff7a59', flagStripe: '#ffffff' },
+  town: {
+    walls: ['#e8f1f2', '#dbe9ee', '#f2f6f4', '#d3e3e6'], roofs: ['#3f7f93', '#356d86', '#4b8f9c', '#2f6178'],
+    church: '#d6e3e4', churchRoof: '#2f6178',
+  },
+  plane: { body: '#f2f7f8', trim: '#ff7a59', wing: '#e3eef0', floats: '#0b2a45' },
 };
 
 export type Look = typeof illustrated;
@@ -85,6 +92,11 @@ const realistic: Look = {
     fish: ['#a9b4a8', '#7e8c7c', '#b7a57c'],
   },
   gear: { boat: '#e9e6dc', boatTrim: '#1d5f8a', kayak: '#d8502e', flag: '#d9352a', flagStripe: '#ffffff' },
+  town: {
+    walls: ['#ece6d8', '#e4dccb', '#f1ece2', '#ddd2bd', '#e9e2d3'], roofs: ['#a5523b', '#b5613f', '#94482f', '#9d5a44'],
+    church: '#c4ad8c', churchRoof: '#a24f36',
+  },
+  plane: { body: '#f4f4f0', trim: '#c8302a', wing: '#e8e8e2', floats: '#2c3338' },
 };
 
 export const LOOKS = { illustrated, realistic };
@@ -98,6 +110,43 @@ export const DIVER = {
 
 /** the same sun for both looks, so shadows stay put when switching (afternoon, from the south-west) */
 export const SUN_DIRECTION: [number, number, number] = [-0.55, 0.62, 0.45];
+
+export type TimeName = 'day' | 'sunset' | 'night';
+export const TIME_NAMES: TimeName[] = ['day', 'sunset', 'night'];
+export const isTimeName = (s: string | null): s is TimeName => s === 'day' || s === 'sunset' || s === 'night';
+
+/** where the light comes from at each time: the sun, then the moon */
+export const SUN_AT: Record<TimeName, [number, number, number]> = {
+  day: SUN_DIRECTION,
+  sunset: [-0.86, 0.17, 0.42],
+  night: [0.38, 0.56, -0.52],
+};
+
+const mixHex = (a: string, b: string, t: number) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+const dim = (a: string, f: number, tint = '#ffffff') => '#' + new THREE.Color(a).multiply(new THREE.Color(tint)).multiplyScalar(f).getHexString();
+
+/** a look as it appears at a given time of day */
+export function atTime(look: Look, time: TimeName): Look {
+  if (time === 'day') return look;
+  const k = structuredClone(look);
+  const sunset = time === 'sunset';
+  const W = look.water;
+  if (sunset) {
+    k.sky = { zenith: mixHex(look.sky.zenith, '#34558c', 0.6), horizon: mixHex(look.sky.horizon, '#f6ad7d', 0.78), cloud: mixHex(look.sky.cloud, '#f7bc98', 0.72), sun: '#ffad66' };
+    k.light = { sun: '#ffb27a', sunPower: look.light.sunPower * 0.9, sky: mixHex(look.light.sky, '#c7a2c4', 0.6), ground: look.light.ground, fillPower: look.light.fillPower * 0.72 };
+    k.mountain = { forest: dim(look.mountain.forest, 0.8, '#ffd9c2'), rock: mixHex(look.mountain.rock, '#e0a383', 0.45), haze: mixHex(look.mountain.haze, '#e8ae92', 0.6) };
+    for (const key of ['shallow', 'mid', 'deep', 'shelf', 'open', 'abyss'] as const) k.water[key] = dim(W[key], 0.82, '#ffe6d6');
+    k.water.foam = mixHex(W.foam, '#ffd8bf', 0.4);
+  } else {
+    k.sky = { zenith: '#050b1e', horizon: '#1b2a48', cloud: '#26324d', sun: '#dfe7ff' };
+    k.light = { sun: '#9db2ff', sunPower: look.light.sunPower * 0.2, sky: '#3a4f82', ground: '#1a2030', fillPower: look.light.fillPower * 0.4 };
+    k.mountain = { forest: dim(look.mountain.forest, 0.22), rock: dim(look.mountain.rock, 0.25), haze: '#17213a' };
+    for (const key of ['shallow', 'mid', 'deep', 'shelf', 'open', 'abyss'] as const) k.water[key] = dim(W[key], 0.24, '#c8d6ff');
+    k.water.foam = dim(W.foam, 0.42);
+    k.water.caustic = dim(W.caustic, 0.25);
+  }
+  return k;
+}
 
 export function applyCssTheme(root: HTMLElement = document.documentElement): void {
   for (const [name, value] of Object.entries(UI)) root.style.setProperty(`--${name}`, value);

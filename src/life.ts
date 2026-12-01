@@ -246,7 +246,9 @@ export function createDrift(depth: THREE.DepthTexture, viewport: THREE.Vector2) 
   const wrap = (v: number) => ((v % BOX) + BOX) % BOX;
 
   /** mouth is the diver's position; without a diver the bubbles come from just below the camera */
-  function update(time: number, dt: number, camera: THREE.Camera, mouth?: THREE.Vector3): void {
+  /** returns true on the frame the diver breathes out */
+  function update(time: number, dt: number, camera: THREE.Camera, mouth?: THREE.Vector3): boolean {
+    let breathed = false;
     const c = camera.position;
     for (let i = 0; i < home.length; i += 3) {
       const driftX = time * 0.07 + Math.sin(time * 0.3 + i) * 0.12;
@@ -260,6 +262,7 @@ export function createDrift(depth: THREE.DepthTexture, viewport: THREE.Vector2) 
     nextBreath -= dt;
     if ((mouth ? mouth.y < -0.55 : c.y < -0.6) && nextBreath <= 0) {
       nextBreath = 4.2 + dice();
+      breathed = true;
       camera.getWorldDirection(ahead);
       side.set(-ahead.z, 0, ahead.x).normalize().multiplyScalar(0.55 * (dice() < 0.5 ? -1 : 1));
       const source = mouth ? mouth.clone() : new THREE.Vector3(c.x + ahead.x * 1.7 + side.x, c.y - 0.75, c.z + ahead.z * 1.7 + side.z);
@@ -278,6 +281,7 @@ export function createDrift(depth: THREE.DepthTexture, viewport: THREE.Vector2) 
       bubbles.positions[k * 3 + 1] += (0.65 + (k % 5) * 0.08) * dt;
     }
     bubbles.changed();
+    return breathed;
   }
 
   return { overlay, update };

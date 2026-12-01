@@ -7,7 +7,7 @@ import type { Explorer } from './controls.ts';
 import { supportAt, type Diver, type Surroundings } from './diver.ts';
 import { JETTY, JETTY_WIDTH, PLATFORM, WALKWAY, WALKWAY_WIDTH, type XZ } from './site.ts';
 import { Solids } from './solids.ts';
-import { heightAt } from './terrain.ts';
+import { BOUNDS, heightAt } from './terrain.ts';
 import { DIVER, LOOKS, type LookName } from './theme.ts';
 
 interface Handling {
@@ -139,7 +139,7 @@ export function createFleet(input: Explorer, world: () => Surroundings) {
     const H = craft.handling;
     return H.hull.every((h) => {
       const [px, pz] = craft.point(h.along, yaw, x, z);
-      if (Math.abs(px) > 250 || pz < -280 || pz > 250) return false;
+      if (px < BOUNDS.minX + 200 || px > BOUNDS.maxX - 200 || pz < BOUNDS.minZ + 200 || pz > BOUNDS.maxZ - 200) return false;
       if (heightAt(px, pz) > -H.draught) return false;
       if (obstacles.blocks(px, 0.1, pz, h.half)) return false;
       if (world().solids.blocks(px, 0.15, pz, h.half)) return false;
@@ -204,6 +204,11 @@ export function createFleet(input: Explorer, world: () => Surroundings) {
     setLook,
     get aboard() { return aboard; },
     firstPerson: false,
+
+    /** is open water here blocked by a pier, the platform, a post or a craft? */
+    blocked(x: number, z: number, r: number): boolean {
+      return obstacles.blocks(x, 0.1, z, r) || world().solids.blocks(x, 0.15, z, r) || crafts.some((c) => c.distanceTo(x, z) < r);
+    },
 
     zoom(delta: number): void { distance = THREE.MathUtils.clamp(distance + delta * 0.005, 3.5, 18); },
 

@@ -1,15 +1,63 @@
-// Ground and lake bed for the Bay of Bones. x runs east, z south, y is height with
-// the water surface at 0. heightAt is the truth for the mesh, for placing things and
-// for keeping the camera out of the ground. Hills come from coarse elevation data,
-// the waterfront terrace is estimated, and the lake bed is invented, not surveyed.
+// Ground and lake bed. x runs east, z south, y is height with the water surface at 0.
+// heightAt is the truth for every mesh, for placing things and for keeping people and
+// craft out of the ground. Three levels of detail:
+//   - the Bay of Bones (the square of +-340 m round the origin), shaped by hand over elevation data;
+//   - two 5 m patches, Ohrid's old town with Kaneo, and St. Naum;
+//   - a coarse grid (113 m) for the rest of the lake and its hills.
+// Each finer square blends into the coarse grid over its last 80 m, and every square
+// sits exactly on coarse grid lines, so their edges meet without gaps.
+// Lake depths are estimated from the distance to the shore, not surveyed.
 import * as THREE from 'three';
 import bay from './data/bay.json';
+import lake from './data/lake.json';
 import { fbm } from './noise.ts';
 import { surfaceMaterial, SURFACE } from './kit.ts';
 import { at, DROP_LINE, distanceToLine, FORT, inside, LAND, type XZ } from './site.ts';
 import type { Look } from './theme.ts';
 
 export const WORLD_HALF = 340;
+
+function decode(base64: string): Int16Array {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  return new Int16Array(bytes.buffer);
+}
+
+const FAR = { ...lake.far, h: decode(lake.far.heights) };
+/** the edges of the coarse grid: the limit of the world */
+export const BOUNDS = {
+  minX: FAR.x0, maxX: FAR.x0 + (FAR.nx - 1) * FAR.step,
+  minZ: FAR.z0, maxZ: FAR.z0 + (FAR.nz - 1) * FAR.step,
+};
+
+export interface Patch { id: string; cx: number; cz: number; half: number; step: number; n: number; h: Int16Array }
+export const PATCHES: Patch[] = lake.patches.map((p) => ({ ...p, h: decode(p.heights) }));
+export const patchById = (id: string) => PATCHES.find((p) => p.id === id) as Patch;
+
+function grid(h: Int16Array, nx: number, nz: number, gx: number, gz: number): number {
+  gx = Math.min(nx - 1.0001, Math.max(0, gx));
+  gz = Math.min(nz - 1.0001, Math.max(0, gz));
+  const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j;
+  const k = j * nx + i;
+  const top = h[k] * (1 - fx) + h[k + 1] * fx;
+  const bottom = h[k + nx] * (1 - fx) + h[k + nx + 1] * fx;
+  return (top * (1 - fz) + bottom * fz) / 10;
+}
+
+/** the coarse lake-wide height */
+export function farHeight(x: number, z: number): number {
+  return grid(FAR.h, FAR.nx, FAR.nz, (x - FAR.x0) / FAR.step, (z - FAR.z0) / FAR.step);
+}
+
+function patchHeight(p: Patch, x: number, z: number): number {
+  return grid(p.h, p.n, p.n, (x - p.cx + p.half) / p.step, (z - p.cz + p.half) / p.step);
+}
+
+/** the detail square containing a point, if any */
+export function squareAt(x: number, z: number): Patch | 'bay' | null {
+  if (Math.abs(x) < WORLD_HALF && Math.abs(z) < WORLD_HALF) return 'bay';
+  for (const p of PATCHES) if (Math.abs(x - p.cx) < p.half && Math.abs(z - p.cz) < p.half) return p;
+  return null;
+}
 
 export const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
@@ -40,6 +88,14 @@ export const FORT_CENTRE: XZ = [
 ];
 
 export function heightAt(x: number, z: number): number {
+  const square = squareAt(x, z);
+  if (!square) return farHeight(x, z);
+  const [cx, cz, local] = square === 'bay' ? [0, 0, bayHeight(x, z)] : [square.cx, square.cz, patchHeight(square, x, z)];
+  const t = smooth(250, 330, Math.max(Math.abs(x - cx), Math.abs(z - cz)));
+  return t > 0 ? local + (farHeight(x, z) - local) * t : local;
+}
+
+function bayHeight(x: number, z: number): number {
   const d = shoreDistance(x, z);
   if (d >= 0) {
     // a low stone edge and a nearly level museum terrace, then the surveyed hills

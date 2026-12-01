@@ -2,7 +2,8 @@
 // and gliding jumps to named viewpoints. The diver (diver.ts) reads the same input.
 import * as THREE from 'three';
 import { at, PHOTO_TURN, type XZ } from './site.ts';
-import { heightAt } from './terrain.ts';
+import { LANDMARKS } from './lake.ts';
+import { BOUNDS, heightAt } from './terrain.ts';
 
 export interface View { x: number; y: number; z: number; heading: number; pitch: number }
 
@@ -27,6 +28,12 @@ export const VIEWS: Record<string, View> = {
   under: look([at(770, 722), -2.4], [at(690, 590), -1.2]),
   shallows: look([at(735, 868), -0.9], [at(712, 760), -2.2]),
   deep: look([at(250, 262), -14.6], [at(298, 298), -15.4]),
+  // Kaneo's church on its cliff, seen from the water below
+  kaneo: look([[LANDMARKS.kaneo[0] - 95, LANDMARKS.kaneo[1] + 150], 9], [LANDMARKS.kaneo, 28]),
+  // St. Naum from the lake to its north-west
+  naum: look([[LANDMARKS.naum[0] - 170, LANDMARKS.naum[1] - 150], 16], [LANDMARKS.naum, 6]),
+  // the whole lake from high in the south
+  overview: { x: -5200, y: 9500, z: 23000, heading: 352, pitch: -24 },
 };
 
 const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyQ', 'KeyE', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'];
@@ -122,14 +129,14 @@ export class Explorer {
       wish.y += rise;
       // slow and floaty under water, quicker in the air
       const under = p.y < 0;
-      const pace = (under ? 3.2 : 9 + Math.max(0, p.y) * 0.4) * (down('ShiftLeft', 'ShiftRight') ? 2.8 : 1);
+      const pace = (under ? 3.2 : 9 + Math.min(Math.max(0, p.y), 3000) * 0.4) * (down('ShiftLeft', 'ShiftRight') ? 2.8 : 1);
       if (wish.lengthSq() > 0) wish.normalize().multiplyScalar(pace);
       this.velocity.lerp(wish, 1 - Math.exp(-dt * (under ? 2.6 : 5)));
       p.addScaledVector(this.velocity, dt);
     }
-    p.x = THREE.MathUtils.clamp(p.x, -250, 250);
-    p.z = THREE.MathUtils.clamp(p.z, -280, 250);
-    p.y = THREE.MathUtils.clamp(Math.max(p.y, heightAt(p.x, p.z) + 0.7), -45, 260);
+    p.x = THREE.MathUtils.clamp(p.x, BOUNDS.minX - 8000, BOUNDS.maxX + 8000);
+    p.z = THREE.MathUtils.clamp(p.z, BOUNDS.minZ - 8000, BOUNDS.maxZ + 14000);
+    p.y = THREE.MathUtils.clamp(Math.max(p.y, heightAt(p.x, p.z) + 0.7), -300, 12000);
     this.camera.rotation.set(this.pitch, this.yaw, 0);
   }
 }

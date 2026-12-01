@@ -36,11 +36,45 @@ body { background: var(--mist, #e6f4f7); color: var(--ink, #0b2a45); font: 500 1
 #computer dt { opacity: .75; }
 #computer dd { margin: 0; text-align: right; font-weight: 800; }
 
-#help .foot, #help .helm, .on-foot #help .free, .afloat #help .free { display: none; }
-.on-foot #help .foot, .afloat #help .helm { display: inline; }
-/* four ways to explore, two to a row */
-#modes button:nth-child(3), #modes button:nth-child(4) { border-top: 1.5px solid currentColor; }
-#modes button:nth-child(3) { border-left: 0; }
+#help .foot, #help .helm, #help .sky, .on-foot #help .free, .afloat #help .free, .flying #help .free { display: none; }
+.on-foot #help .foot, .afloat #help .helm, .flying #help .sky { display: inline; }
+#times { grid-template-columns: repeat(3, 1fr); }
+/* five ways to explore: three on the first row, two on the second */
+#modes { grid-template-columns: repeat(6, 1fr); }
+#modes button:nth-child(-n+3) { grid-column: span 2; }
+#modes button:nth-child(n+4) { grid-column: span 3; border-top: 1.5px solid currentColor; }
+#modes button:nth-child(4) { border-left: 0; }
+.tools { display: flex; gap: 6px; margin-top: 9px; }
+.tools button { flex: 1; font: 800 12px 'Nunito Sans', 'Segoe UI', sans-serif; color: inherit; background: transparent; border: 1.5px solid currentColor; border-radius: 9px; padding: 6px 8px; cursor: pointer; white-space: nowrap; }
+.tools button:hover { background: color-mix(in srgb, var(--aqua) 38%, transparent); }
+.tools button[aria-pressed='true'] { background: var(--coral); color: var(--ink); border-color: var(--coral); }
+.tools button:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+#log-count { opacity: .75; }
+
+#author { right: 18px; top: 196px; display: flex; flex-direction: column; gap: 5px; padding: 8px 12px; font-size: 12px; width: 196px; }
+#author .links { display: flex; gap: 6px; }
+#author a { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; color: inherit; text-decoration: none; font-weight: 800;
+  border: 1.5px solid currentColor; border-radius: 8px; padding: 4px 6px; }
+#author a:hover { background: color-mix(in srgb, var(--aqua) 38%, transparent); }
+#author a:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+#author .in { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; background: var(--ink); color: var(--mist); font: 800 10px/1 'Nunito Sans', sans-serif; }
+#author svg { width: 15px; height: 15px; fill: currentColor; }
+.underwater #author .in { background: var(--mist); color: var(--ink); }
+
+#toast, #alert { position: fixed; z-index: 4; left: 50%; transform: translateX(-50%); max-width: min(560px, calc(100vw - 24px)); text-align: center;
+  border-radius: 11px; padding: 9px 16px; font-weight: 800; border: 2px solid var(--ink); }
+#toast { top: 18px; background: var(--mist); color: var(--ink); box-shadow: 3px 4px 0 color-mix(in srgb, var(--ink) 32%, transparent); }
+#alert { top: 40%; background: var(--coral); color: var(--ink); font-size: 18px; }
+#toast[hidden], #alert[hidden] { display: none; }
+
+#logbook { width: min(520px, calc(100vw - 24px)); max-height: min(78vh, 720px); border: 2px solid var(--ink); border-radius: 16px; padding: 18px 20px; background: var(--mist); color: var(--ink); }
+#logbook::backdrop { background: color-mix(in srgb, var(--ink) 55%, transparent); }
+#logbook h2 { margin: 0 0 10px; font: 700 22px 'Fredoka', 'Segoe UI', sans-serif; }
+#log-list { margin: 0 0 14px; padding-left: 22px; display: grid; gap: 8px; }
+#log-list li strong { display: block; }
+#log-list li span { font-size: 13px; opacity: .8; }
+#log-list li:not(.found) { opacity: .6; }
+#logbook form > button { font: 800 14px 'Nunito Sans', 'Segoe UI', sans-serif; background: var(--coral); color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; padding: 8px 18px; cursor: pointer; }
 #prompt { position: fixed; z-index: 3; left: 50%; bottom: 128px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; white-space: nowrap;
   font: 800 15px 'Nunito Sans', 'Segoe UI', sans-serif; color: var(--ink); background: var(--coral); border: 2px solid var(--ink); border-radius: 11px; padding: 9px 16px; cursor: pointer; }
 #prompt[hidden] { display: none; }
@@ -69,6 +103,10 @@ body { background: var(--mist, #e6f4f7); color: var(--ink, #0b2a45); font: 500 1
   #title h1 { font-size: 16px; }
   #title p, #help { display: none; }
   #computer { right: 10px; top: 10px; width: 138px; padding: 8px 10px; font-size: 12px; }
+  #author { right: 10px; top: 176px; width: 138px; padding: 6px 8px; font-size: 11px; }
+  #author .links { flex-direction: column; gap: 4px; }
+  .tools button { padding: 5px 6px; font-size: 11px; }
+  #toast { top: auto; bottom: 130px; }
   .reading { margin: 2px 0 4px; }
   .reading strong { font-size: 27px; }
   .switch button { padding: 5px 6px; font-size: 11px; }

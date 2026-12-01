@@ -8,7 +8,7 @@ import {
   DECK_HEIGHT, distanceToLine, inside, JETTY, JETTY_HEIGHT, JETTY_WIDTH, PLATFORM, WALKWAY, WALKWAY_WIDTH, type XZ,
 } from './site.ts';
 import type { Solids } from './solids.ts';
-import { heightAt } from './terrain.ts';
+import { BOUNDS, heightAt } from './terrain.ts';
 import type { Ladder } from './world.ts';
 
 const RADIUS = 0.32;
@@ -162,8 +162,8 @@ export class Diver {
 
   private move(dx: number, dz: number, low: number, high: number): void {
     const p = this.position;
-    p.x = THREE.MathUtils.clamp(p.x + dx, -250, 250);
-    p.z = THREE.MathUtils.clamp(p.z + dz, -280, 250);
+    p.x = THREE.MathUtils.clamp(p.x + dx, BOUNDS.minX + 200, BOUNDS.maxX - 200);
+    p.z = THREE.MathUtils.clamp(p.z + dz, BOUNDS.minZ + 200, BOUNDS.maxZ - 200);
     this.world().solids.pushOut(p, RADIUS, low, high);
   }
 

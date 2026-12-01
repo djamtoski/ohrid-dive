@@ -193,7 +193,7 @@ function hut(b: Builder, u: number, v: number, long: number, wide: number, degre
   b.beam(local(porch, wallH - 0.05, -wallW / 2), local(porch, wallH - 0.05, wallW / 2), 0.07, S.timber);
   b.box([0.1, 1.35, 0.72], S.door, local(shift + body / 2 + 0.02, 0.68, 0), turn);
   for (const side of [-1, 1]) {
-    for (const lx of [-body * 0.22, body * 0.2]) b.box([0.42, 0.34, 0.08], S.door, local(shift + lx, wallH * 0.62, side * (wallW / 2 + 0.01)), turn);
+    for (const lx of [-body * 0.22, body * 0.2]) b.box([0.42, 0.34, 0.08], S.door, local(shift + lx, wallH * 0.62, side * (wallW / 2 + 0.01)), turn, SURFACE.glow);
   }
 }
 
@@ -234,6 +234,11 @@ function pileVillage(b: Builder, look: Look, rand: () => number): void {
   b.add(ribbonFlat(ring, 0.16, 0.42), S.pile, [0, 0, 0], [0, 0, 0], SURFACE.planks);
   railing(b, ring, DECK_HEIGHT, look, 1.7, GATES);
 
+  // lanterns on posts round the platform, lit at night
+  for (const { p } of walk(ring, 8.5).slice(1)) {
+    b.box([0.1, 1.7, 0.1], S.timber, [p[0], DECK_HEIGHT + 0.85, p[1]]);
+    b.add(new THREE.SphereGeometry(0.14, 8, 6), '#ffe2a8', [p[0], DECK_HEIGHT + 1.78, p[1]], [0, 0, 0], SURFACE.glow);
+  }
   for (const [u, v, long, wide, degrees] of HUTS) hut(b, u, v, long, wide, degrees, look, rand);
   for (const [u, v, radius] of ROUND_HUTS) roundHut(b, u, v, radius, look);
 }
@@ -284,7 +289,7 @@ function museum(b: Builder, look: Look): void {
   // windows and the entrance on the side facing the lake
   for (const { p, along } of walk(path([[1038, 598], [1026, 655], [1010, 708]]), 2.6)) {
     const heading = Math.atan2(-along[1], along[0]);
-    b.box([0.8, 1.25, 0.35], S.door, [p[0], heightAt(p[0], p[1]) + 1.5, p[1]], [0, heading, 0]);
+    b.box([0.8, 1.25, 0.35], S.door, [p[0], heightAt(p[0], p[1]) + 1.5, p[1]], [0, heading, 0], SURFACE.glow);
   }
   for (const [u, v] of UMBRELLAS) {
     const [x, z] = at(u, v), y = heightAt(x, z);
@@ -345,7 +350,7 @@ function cabins(b: Builder, look: Look): void {
     gableRoof(b, L + 0.4, W + 0.5, W * 0.2, 0.14, S.roofs[roof], S.roofs[roof], [x, y + 2.32, z], heading, SURFACE.plain);
     for (const side of [-1, 1]) {
       const lz = side * (W / 2 + 0.02);
-      b.box([0.8, 0.9, 0.08], S.door, [x + lz * Math.sin(heading), y + 1.35, z + lz * Math.cos(heading)], [0, heading, 0]);
+      b.box([0.8, 0.9, 0.08], S.door, [x + lz * Math.sin(heading), y + 1.35, z + lz * Math.cos(heading)], [0, heading, 0], SURFACE.glow);
     }
   }
 }
@@ -503,6 +508,11 @@ export function createWorld(look: Look): { group: THREE.Group; floaters: Floater
 
   pileVillage(village, look, rand);
   pier(village, WALKWAY, WALKWAY_WIDTH, DECK_HEIGHT, look, true);
+  for (const { p, along } of walk(WALKWAY, 7)) {
+    const x = p[0] - along[1] * WALKWAY_WIDTH * 0.5, z = p[1] + along[0] * WALKWAY_WIDTH * 0.5;
+    village.box([0.1, 1.6, 0.1], look.site.timber, [x, DECK_HEIGHT + 0.8, z]);
+    village.add(new THREE.SphereGeometry(0.14, 8, 6), '#ffe2a8', [x, DECK_HEIGHT + 1.68, z], [0, 0, 0], SURFACE.glow);
+  }
   pier(village, JETTY, JETTY_WIDTH, JETTY_HEIGHT, look, false);
   const climbs = ladders(village, look);
   remains(village, look, rand);

@@ -1,6 +1,6 @@
 # Ohrid Below (working title)
 
-The Bay of Bones on Lake Ohrid in two looks, **Illustrated** (inked, blue) and **Realistic** (colours taken from photographs, reflective water). An artist's version: not for diving or navigation.
+Lake Ohrid, centred on the Bay of Bones, in two looks, **Illustrated** (inked, blue) and **Realistic** (colours taken from photographs, reflective water). An artist's version: not for diving or navigation.
 
 ```powershell
 npm install
@@ -8,7 +8,9 @@ npm run dev     # http://localhost:5174  (add ?look=realistic to open in that lo
 npm run build   # type-check and static build in dist/
 ```
 
-**L** switches the look. "Aerial" and "From the lake" frame the two reference photographs.
+By Marko Djamtoski ([LinkedIn](https://linkedin.com/in/marko-djamtoski), [GitHub](https://github.com/djamtoski)).
+
+**L** look, **T** time of day (day, sunset, night), **M** sound, **J** logbook, **F** fly. "Aerial" and "From the lake" frame the two reference photographs.
 
 | | Free camera | Walk & swim (**G**) |
 |---|---|---|
@@ -18,6 +20,8 @@ npm run build   # type-check and static build in dist/
 | Other | | **E** climb a ladder, **V** first person |
 
 **Kayak (K)** and **boat (B)**: W forward, S back, A / D steer, Shift faster, **E** get out, V first person. You can also board with E from the jetty, the shallows or the water. The kayak turns on the spot and reaches shallower water; the boat is faster. Getting out puts you on a ladder's deck, on the jetty or shore if one is beside you, and otherwise in the water.
+
+**Fly (F)**: W / S power, A / D bank, Space nose up (take off at 86 km/h), C nose down, Shift boost, E get out on the water, V cockpit. Low power sinks the plane gently onto the water; touching land puts it back at the bay.
 
 Walk the walkway, platform, jetty and shore. Railing gaps with ladders lead into the water, and a jump clears a railing. You swim once the water is deeper than the chest. Needs a keyboard.
 
@@ -35,13 +39,17 @@ Checks (dev server console): `(await import('/src/dev/routes.ts')).checkRoutes()
 | `src/boats.ts`, `src/boat-models.ts` | Kayak and boat: handling, boarding, camera, wake, models |
 | `src/solids.ts` | What a person bumps into |
 | `src/dev/` | Development-only route checks (not in the build) |
+| `src/lake.ts`, `src/data/lake.json` | The rest of the lake: coarse terrain, Ohrid old town with Kaneo, St. Naum, towns |
+| `src/flight.ts` | The floatplane |
+| `src/sound.ts`, `src/logbook.ts` | Synthesised sound; the diver's logbook |
 | `src/life.ts` | Weeds, rocks, sponges, fish, specks, bubbles |
 | `src/renderer.ts` | Water, reflections, underwater effects, ink lines, sky and mountain backdrop |
 
 ## What is real and what is not
 - **From map data:** shoreline beyond the photo, fort outline, hill heights (coarse).
 - **Traced by eye from a reference aerial photo:** platform, huts, walkway, jetty, museum, paths, cabins, planting. Fitted to OpenStreetMap: 24 of 25 traced huts matched mapped huts, median error about 1.4 m (a little over 3 m at worst).
-- **Estimated or invented:** building heights, the waterfront terrace, the whole lake bed and everything on it, wildlife. The distant mountains are a drawn backdrop.
+- **From map data, lake-wide:** the lake outline, hills (113 m grid), Ohrid old town and St. Naum buildings and walls (heights estimated), town and village positions.
+- **Estimated or invented:** building heights, the waterfront terrace, all lake depths and everything on the lake bed, wildlife. Houses round towns and villages are placed at random near each place, not real buildings.
 
 The reference photographs are not included in the app or the repository, and no images are used as textures.
 
@@ -54,4 +62,4 @@ The reference photographs are not included in the app or the repository, and no 
 - three.js (MIT). Fredoka and Nunito Sans from Google Fonts (SIL Open Font License).
 
 ## Not built yet
-Flying, collision with underwater rocks and wildlife, touch movement, sound, other times of day, logbook, the rest of the lake.
+Collision with underwater rocks and wildlife, touch movement, detailed underwater areas outside the bay, an automated flight check.

@@ -9,7 +9,9 @@ export interface Reading {
   cameraY: number;
   degrees: number;
   /** absent when no diver is being steered */
-  activity?: Activity | 'Kayaking' | 'Boating';
+  activity?: Activity | 'Kayaking' | 'Boating' | 'Flying' | 'Taxiing';
+  /** metres above the lake, given while in the plane */
+  altitude?: number;
   /** metres per second, given while aboard a craft */
   speed?: number;
 }
@@ -18,12 +20,12 @@ export function createHud() {
   const el = (id: string) => document.getElementById(id) as HTMLElement;
   const mode = el('mode'), label = el('main-label'), value = el('main-value');
   const unit = el('main-unit');
-  const heading = el('heading'), time = el('dive-time'), max = el('max-depth');
+  const heading = el('heading'), time = el('dive-time'), max = el('max-depth'), row2 = el('row2-label');
   let seconds = 0, deepest = 0, since = 1;
 
   const set = (node: HTMLElement, text: string) => { if (node.textContent !== text) node.textContent = text; };
 
-  return function update(dt: number, { y, cameraY, degrees, activity, speed }: Reading): void {
+  return function update(dt: number, { y, cameraY, degrees, activity, speed, altitude }: Reading): void {
     const diving = activity ? activity === 'Diving' : y < -0.35;
     if (diving) {
       seconds += dt;
@@ -40,7 +42,8 @@ export function createHud() {
     set(value, (aboard ? Math.abs(speed) * 3.6 : above ? Math.max(0, y) : Math.max(0, -y)).toFixed(1));
     set(unit, aboard ? 'km/h' : 'm');
     set(heading, `${CARDINALS[Math.round(degrees / 45) % 8]} ${Math.round(degrees) % 360}°`);
-    set(time, `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`);
+    set(row2, altitude !== undefined ? 'Height' : 'Dive time');
+    set(time, altitude !== undefined ? `${Math.round(altitude)} m` : `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`);
     set(max, `${deepest.toFixed(1)} m`);
   };
 }

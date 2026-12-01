@@ -7,7 +7,10 @@ import type { Look } from './theme.ts';
 
 export type Vec = [number, number, number];
 
-export const SURFACE = { plain: 0, thatch: 1, planks: 2, stone: 3, clay: 4, ground: 5 } as const;
+export const SURFACE = { plain: 0, thatch: 1, planks: 2, stone: 3, clay: 4, ground: 5, glow: 6 } as const;
+
+/** 0 by day, 1 at night: windows and lanterns marked SURFACE.glow light up */
+export const NIGHT = { value: 0 };
 
 const glslDetail = /* glsl */ `
 float kHash(vec3 p) {
@@ -25,7 +28,7 @@ float kNoise(vec3 p) {
 float kSharp(float frequency) { return 1.0 - smoothstep(0.35, 0.9, length(fwidth(vKitPos)) * frequency); }
 
 float surfaceShade(float kind) {
-  if (kind < 0.5) return 1.0;
+  if (kind < 0.5 || kind > 5.5) return 1.0;
   if (kind < 1.5) {
     // reed bundles: streaks running down the slope, in rough courses
     float straw = kNoise(vec3(vKitPos.x * 11.0, vKitPos.y * 1.6, vKitPos.z * 11.0));
@@ -62,12 +65,14 @@ export function surfaceMaterial(look: Look, options: THREE.MeshLambertMaterialPa
   const strength = { value: look.detail };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDetail = strength;
+    shader.uniforms.uNight = NIGHT;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aSurface;\nvarying float vSurface;\nvarying vec3 vKitPos;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurface = aSurface;\nvKitPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uDetail;\nvarying float vSurface;\nvarying vec3 vKitPos;\n${glslDetail}`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(1.0, surfaceShade(floor(vSurface + 0.5)), uDetail);');
+      .replace('#include <common>', `#include <common>\nuniform float uDetail, uNight;\nvarying float vSurface;\nvarying vec3 vKitPos;\n${glslDetail}`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(1.0, surfaceShade(floor(vSurface + 0.5)), uDetail);')
+      .replace('#include <opaque_fragment>', 'if (vSurface > 5.5) outgoingLight += vec3(1.0, 0.72, 0.38) * uNight * 1.6;\n#include <opaque_fragment>');
   };
   material.customProgramCacheKey = () => 'kit-surface';
   return material;
